@@ -38,7 +38,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.5}
 .ok .check{background:var(--pri2);border-color:var(--pri2);color:#fff}
 .seg{display:flex;gap:4px;background:var(--ln);padding:4px;border-radius:16px;margin-bottom:8px}.seg button{flex:1;background:none;color:var(--mut);padding:9px}.seg button.on{background:var(--card);color:var(--tx)}
 .aviso{background:var(--wbg);color:var(--warn);font-weight:600}
-input{font:inherit;width:100%;padding:13px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);color:var(--tx);margin:4px 0 12px}
+input{font:inherit;font-size:16px;width:100%;padding:13px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);color:var(--tx);margin:4px 0 12px}
 label{font-size:13.5px;color:var(--mut)}
 .sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;color:var(--tx);font-size:16px}
 .sw input{appearance:none;-webkit-appearance:none;width:50px;height:30px;padding:0;margin:0;border-radius:99px;background:var(--ln);border:0;position:relative;flex:none}
@@ -99,7 +99,8 @@ function tela(){
   var m=$('m');m.textContent='';
   ({'Hoje':hoje,'Remédios':remedios,'Alertas':alertas,'Família':familia})[aba](m);
 }
-function qtd(d){return d.dose+' '+(d.unidade==='comprimido(s)'?(Number(d.dose)>1?'comprimidos':'comprimido'):d.unidade)}
+function fr(v){v=String(v).replace(',','.');return v==='0.5'?'½':/\.5$/.test(v)?v.slice(0,-2)+'½':v.replace('.',',')}
+function qtd(d){return fr(d.dose)+' '+(d.unidade==='comprimido(s)'?(Number(d.dose)>1?'comprimidos':'comprimido'):d.unidade)}
 function hoje(m){
   D.remedios.filter(function(r){return r.alertaApp}).forEach(function(r){
     add(m,el('div','card aviso',r.nome+' de '+r.pessoa+' está acabando: '+r.estoque+' restantes'));
@@ -251,7 +252,7 @@ function formulario(m,r){
   var nova=btn('+ Outra',function(){[].forEach.call(quem.box.children,function(x){x.classList.remove('on')});nova.classList.add('on');outro.style.display='';outro.focus()});
   quem.box.appendChild(nova);quem.box.addEventListener('click',function(e){if(e.target!==nova)outro.style.display='none'});add(c,outro);
   var nome=campo(c,'Remédio e dosagem',r.nome);
-  var vd=String(r.dose||1),dose=opcoes(c,'Quantidade por vez',junta(['0.5','1','2','3','4'],[vd]),[vd],false,function(v){return v==='0.5'?'½':v.replace('.',',')});
+  var vd=String(r.dose||1),dose=opcoes(c,'Quantidade por vez',junta(['0.5','1','1.5','2','2.5','3','4'],[vd]),[vd],false,fr);
   var vu=r.unidade||'comprimido(s)',uni=opcoes(c,'Unidade',junta(['comprimido(s)','cápsula(s)','gota(s)','ml'],[vu]),[vu],false,function(v){return v.replace('(s)','')});
   var meus=(r.horarios||'').split(',').filter(String);
   var usados=[];D.remedios.forEach(function(x){usados=usados.concat(x.horarios.split(','))});
