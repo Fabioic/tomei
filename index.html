@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0f766e">
 <link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Tomei</title>
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--tx:#0f172a;--mut:#64748b;--ln:#e8ecf1;--pri:#0f766e;--pri2:#14b8a6;--soft:#e6f5f3;--warn:#b45309;--wbg:#fef3c7}
@@ -252,9 +253,48 @@ function formulario(m,r){
   if(r.id)add(c,btn('Excluir remédio',function(){if(confirm('Excluir este remédio?'))chamar('excluirRemedio',[r.id],function(){edit=null})},'lnk full'));
   add(m,c);
 }
+/* notificação na tela: só carrega o OneSignal quando o servidor já tem a chave */
+var OS=null,osPede=null;
+function instalado(){return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}
+function onesignal(){
+  if(osPede)return osPede;
+  osPede=new Promise(function(ok,erro){
+    window.OneSignalDeferred=window.OneSignalDeferred||[];
+    OneSignalDeferred.push(function(o){
+      return o.init({appId:'85f27279-259f-47c1-b0fb-e808931d806f',safari_web_id:'web.onesignal.auto.08e72fe8-7d9e-49e9-8aad-204d649fdf9c',
+        serviceWorkerPath:'tomei/push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/tomei/push/'}})
+        .then(function(){OS=o;if(o.Notifications.permission)o.login(D.eu.id);ok(o)},erro);
+    });
+    var s=el('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.onerror=erro;document.head.appendChild(s);
+  });
+  osPede.catch(function(){osPede=null});
+  return osPede;
+}
+function cartaoPush(m){
+  if(!D.push)return;
+  var c=el('div','card');add(c,el('div','nome','Notificação neste aparelho'));
+  var iphone=/iPhone|iPad/.test(navigator.userAgent);
+  if(iphone&&!instalado()){add(c,el('div','mut','No Safari, toque em Compartilhar, depois "Adicionar à Tela de Início", e abra o Tomei pelo ícone.'));return add(m,c)}
+  var ligada=OS&&OS.Notifications.permission&&OS.User.PushSubscription.optedIn;
+  if(ligada)add(c,el('div','mut','Ativada.'));
+  else{
+    add(c,el('div','mut',OS?'Toque para permitir os avisos.':'Preparando…'));
+    var b=btn('Ativar notificações',function(){
+      b.disabled=true;
+      OS.Notifications.requestPermission().then(function(){
+        if(!OS.Notifications.permission){toast('Permissão negada. Libere nos Ajustes do iPhone.');return}
+        return OS.login(D.eu.id).then(function(){return OS.User.PushSubscription.optIn()}).then(function(){toast('Notificações ativadas');tela()});
+      }).catch(function(){toast('Não consegui ativar. Tente de novo.')}).then(function(){b.disabled=false});
+    },'pri full');
+    b.disabled=!OS;add(c,b);
+  }
+  add(m,c);
+  if(!OS)onesignal().then(function(){if(aba==='Alertas')tela()},function(){toast('Sem conexão com o serviço de avisos')});
+}
 function alertas(m){
+  cartaoPush(m);
   var p=D.eu.prefs,itens=p.itens||{},c=el('div','card');
-  var em=chave(c,'Receber por e-mail',p.email!==false),ap=chave(c,'Destacar no app',p.app!==false);add(m,c);
+  var em=chave(c,'Receber por e-mail',p.email!==false),pu=D.push?chave(c,'Receber notificação',p.push!==false):null,ap=chave(c,'Destacar no app',p.app!==false);add(m,c);
   var campos={};
   D.remedios.map(function(r){return r.pessoa}).filter(function(x,i,a){return a.indexOf(x)===i}).forEach(function(n){
     var v=itens[n]||{},k=el('div','card');add(m,el('h2','','Avisos sobre '+n));
@@ -263,7 +303,7 @@ function alertas(m){
   });
   add(m,btn('Salvar minhas escolhas',function(){
     var novo={};Object.keys(campos).forEach(function(n){var x=campos[n];novo[n]={hora:x.hora.checked,atraso:x.atraso.checked,estoque:x.estoque.checked}});
-    this.disabled=true;chamar('salvarPrefs',[{email:em.checked,app:ap.checked,itens:novo}],function(){toast('Salvo')});
+    this.disabled=true;chamar('salvarPrefs',[{email:em.checked,push:pu?pu.checked:p.push!==false,app:ap.checked,itens:novo}],function(){toast('Salvo')});
   },'pri full'));
 }
 function familia(m){
@@ -274,6 +314,11 @@ function familia(m){
     add(k,el('div','av',p.nome.charAt(0)),t,p.id!==D.eu.id?btn('Remover',function(){if(confirm('Remover '+p.nome+'?'))chamar('removerMembro',[p.id])},'lnk'):null);add(m,k);
   });
 }
-if(TOKEN){var antes=lembrado();if(antes){D=antes;tela()}chamar('dados')}else{$('h').querySelector('h1').textContent='Abra pelo seu link';}
+if(TOKEN){var antes=lembrado();if(antes){D=antes;tela()}chamar('dados')}else{
+  $('h').querySelector('h1').textContent='Cole o seu link';
+  var cx=el('div','card'),li=campo(cx,'Link pessoal do Tomei','');
+  add(cx,btn('Entrar',function(){var k=(li.value.match(/k=([a-z0-9]+)/i)||[])[1];if(!k){toast('Link incompleto');return}location.hash='k='+k;location.reload()},'pri full'));
+  $('m').appendChild(cx);
+}
 document.addEventListener('visibilitychange',function(){if(document.hidden){if(camera){fechar();tela()}}else if(D&&!edit&&aba==='Hoje')chamar('dados')});
 </script></body></html>
