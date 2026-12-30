@@ -36,6 +36,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.5}
 .lnk{background:none;color:var(--mut);padding:8px 6px;font-weight:500;font-size:14px}
 .check{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid var(--ln);background:none;color:transparent;font-size:20px;flex:none}
 .ok .check{background:var(--pri2);border-color:var(--pri2);color:#fff}
+.seg{display:flex;gap:4px;background:var(--ln);padding:4px;border-radius:16px;margin-bottom:8px}.seg button{flex:1;background:none;color:var(--mut);padding:9px}.seg button.on{background:var(--card);color:var(--tx)}
 .aviso{background:var(--wbg);color:var(--warn);font-weight:600}
 input{font:inherit;width:100%;padding:13px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);color:var(--tx);margin:4px 0 12px}
 label{font-size:13.5px;color:var(--mut)}
@@ -60,7 +61,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 var API='https://script.google.com/macros/s/AKfycbyTYZy3NXu_ccdfaIxP8an9ncJgjWlbscjoHTZ0bZt2w3fUxW0GvvWEzanJcFi-6cswFw/exec';
 var TOKEN=(location.hash.match(/k=([a-z0-9]+)/i)||[])[1]||'';
 try{if(TOKEN)localStorage.setItem('tomei',TOKEN);else TOKEN=localStorage.getItem('tomei')||''}catch(e){}
-var D,aba='Hoje',edit=null,compra=null,camera=null;
+var D,aba='Hoje',sub='lista',ajuste=null,edit=null,compra=null,camera=null;
 var IC={'Hoje':'M5 12l4 4L19 6','Remédios':'M10.5 20.5l10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7zM8.5 8.5l7 7','Alertas':'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0','Família':'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7M22 21a7 7 0 00-4-6.3'};
 function $(i){return document.getElementById(i)}
 function el(t,cls,txt){var e=document.createElement(t);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
@@ -90,7 +91,7 @@ function tela(){
   cab();
   var n=$('n');n.textContent='';
   ['Hoje','Remédios','Alertas'].concat(D.eu.admin?['Família']:[]).forEach(function(a){
-    var b=btn('',function(){aba=a;edit=null;fechar();tela();scrollTo(0,0)},a===aba?'on':'');
+    var b=btn('',function(){aba=a;edit=null;ajuste=null;fechar();tela();scrollTo(0,0)},a===aba?'on':'');
     var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');
     s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',IC[a]);s.appendChild(p);
     add(b,s,el('span','',a));add(n,b);
@@ -190,18 +191,41 @@ function painelCompra(m){
 function remedios(m){
   if(compra)return painelCompra(m);
   if(edit)return formulario(m,edit);
-  add(m,btn('+ Novo remédio',function(){edit={pessoa:D.eu.nome,dias:'0,1,2,3,4,5,6',avisarDias:7,dose:1,unidade:'comprimido(s)'};tela()},'pri full'),btn('Ler código de barras da caixa',ler,'full'));
+  if(ajuste)return formEstoque(m,ajuste);
+  var seg=el('div','seg');
+  [['lista','Remédios'],['estoque','Estoque']].forEach(function(x){add(seg,btn(x[1],function(){sub=x[0];tela()},sub===x[0]?'on':''))});
+  add(m,seg);
+  var est=sub==='estoque';
+  if(est)add(m,btn('Ler código de barras da caixa',ler,'pri full'));
+  else add(m,btn('+ Novo remédio',function(){edit={pessoa:D.eu.nome,dias:'0,1,2,3,4,5,6',avisarDias:7,dose:1,unidade:'comprimido(s)',estoque:''};tela()},'pri full'));
+  function falta(r){return r.restam===null?1e9:r.restam}
   var ult='';
-  D.remedios.slice().sort(function(a,b){return a.pessoa.localeCompare(b.pessoa)||a.horarios.localeCompare(b.horarios)}).forEach(function(r){
+  D.remedios.slice().sort(function(a,b){return a.pessoa.localeCompare(b.pessoa)||(est?falta(a)-falta(b):a.horarios.localeCompare(b.horarios))}).forEach(function(r){
     if(r.pessoa!==ult){ult=r.pessoa;add(m,el('h2','',ult))}
     var c=el('div','card'),top=el('div','top'),t=el('div','grow');
-    add(t,el('div','nome',r.nome),el('div','mut',qtd(r)+' às '+r.horarios.split(',').join(', ')),
-      el('div','mut',r.estoque===''?'Estoque não informado':'Estoque: '+r.estoque+(r.restam===null?'':' · '+r.restam+' dias')));
-    add(top,t,btn('Editar',function(){edit=r;tela();scrollTo(0,0)}));add(c,top);
-    if(r.restam!==null){var b=el('div','barra'),i=el('i');i.style.width=Math.min(100,r.restam/30*100)+'%';if(r.acabando)i.style.background='var(--warn)';add(b,i);add(c,b)}
-    add(c,btn('Comprei uma caixa',function(){compra={id:r.id};tela();scrollTo(0,0)},'full'));
+    if(est){
+      add(t,el('div','nome',r.nome),el('div','mut',r.estoque===''?'Estoque não informado':'Estoque: '+r.estoque+(r.restam===null?'':' · '+r.restam+' dias')));
+      add(top,t,btn('Ajustar',function(){ajuste=r;tela();scrollTo(0,0)}));add(c,top);
+      if(r.restam!==null){var b=el('div','barra'),i=el('i');i.style.width=Math.min(100,r.restam/30*100)+'%';if(r.acabando)i.style.background='var(--warn)';add(b,i);add(c,b)}
+      add(c,btn('Comprei uma caixa',function(){compra={id:r.id};tela();scrollTo(0,0)},'full'));
+    }else{
+      add(t,el('div','nome',r.nome),el('div','mut',qtd(r)+' às '+r.horarios.split(',').join(', ')));
+      add(top,t,btn('Editar',function(){edit=r;tela();scrollTo(0,0)}));add(c,top);
+    }
     add(m,c);
   });
+}
+function formEstoque(m,r){
+  var c=el('div','card');
+  add(c,el('div','nome',r.nome+' de '+r.pessoa));
+  var est=campo(c,'Estoque atual',r.estoque,'decimal');
+  var va=String(r.avisarDias===''||r.avisarDias===undefined?7:r.avisarDias),avis=opcoes(c,'Avisar quando faltarem',junta(['3','5','7','10','15'],[va]),[va],false,function(v){return v+' dias'});
+  add(c,btn('Salvar',function(){
+    var f={id:r.id,pessoa:r.pessoa,nome:r.nome,dose:r.dose,unidade:r.unidade,horarios:r.horarios,dias:r.dias.split(',').map(Number),receita:r.receita||'',
+      estoque:est.value,avisarDias:avis.valores()[0]};
+    this.disabled=true;chamar('salvarRemedio',[f],function(){ajuste=null;toast('Estoque atualizado')});
+  },'pri full'),btn('Cancelar',function(){ajuste=null;tela()},'lnk full'));
+  add(m,c);
 }
 function campo(p,t,v,modo){var i=el('input');i.value=v===undefined?'':v;if(modo)i.inputMode=modo;var l=el('label','',t);add(l,i);add(p,l);return i}
 function chave(p,t,v){var l=el('label','sw',t),i=el('input');i.type='checkbox';i.checked=v;add(l,i);add(p,l);return i}
@@ -238,12 +262,10 @@ function formulario(m,r){
     var b=[].filter.call(horas.box.children,function(x){return x.valor===v})[0]||horas.chip(v);b.classList.add('on');
   };
   var sel=r.dias.split(','),dias=opcoes(c,'Dias',['0','1','2','3','4','5','6'],sel,true,function(v){return ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][v]});
-  var est=campo(c,'Estoque atual (opcional)',r.estoque,'decimal');
-  var va=String(r.avisarDias===''||r.avisarDias===undefined?7:r.avisarDias),avis=opcoes(c,'Avisar quando faltarem',junta(['3','5','7','10','15'],[va]),[va],false,function(v){return v+' dias'});
   var rec=campo(c,'Receita vale até (opcional)','');rec.type='date';rec.value=r.receita||'';
   add(c,btn('Salvar',function(){
     var f={id:r.id,pessoa:outro.style.display===''?outro.value:quem.valores()[0]||'',nome:nome.value,dose:dose.valores()[0],unidade:uni.valores()[0],
-      horarios:horas.valores().sort().join(','),estoque:est.value,avisarDias:avis.valores()[0],dias:dias.valores().map(Number),receita:rec.value};
+      horarios:horas.valores().sort().join(','),estoque:r.estoque===undefined?'':r.estoque,avisarDias:r.avisarDias,dias:dias.valores().map(Number),receita:rec.value};
     if(!f.pessoa.trim()||!f.nome.trim()||!f.horarios||!f.dias.length){toast('Escolha pessoa, horário e dias, e informe o remédio');return}
     var b=this;b.disabled=true;
     fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:'salvarRemedio',token:TOKEN,args:[f]})})
