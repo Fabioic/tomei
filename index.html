@@ -102,6 +102,9 @@ function tela(){
 function fr(v){v=String(v).replace(',','.');return v==='0.5'?'½':/\.5$/.test(v)?v.slice(0,-2)+'½':v.replace('.',',')}
 function qtd(d){return fr(d.dose)+' '+(d.unidade==='comprimido(s)'?(Number(d.dose)>1?'comprimidos':'comprimido'):d.unidade)}
 function hoje(m){
+  if(compra)return painelCompra(m);
+  if(edit)return formulario(m,edit);
+  if(ajuste)return formEstoque(m,ajuste);
   D.remedios.filter(function(r){return r.alertaApp}).forEach(function(r){
     add(m,el('div','card aviso',r.nome+' de '+r.pessoa+' está acabando: '+r.estoque+' restantes'));
   });
@@ -122,6 +125,8 @@ function hoje(m){
     l.forEach(function(d){
       var i=el('div','med'+(d.status==='tomou'?' ok':'')),x=el('div','grow');
       add(x,el('div','nome',d.nome),el('div','mut',qtd(d)+(d.status?' · '+(d.status==='tomou'?'tomado':'pulado')+' por '+d.por:'')));
+      var rem=D.remedios.filter(function(r){return r.id===d.chave.split('|')[0]})[0];
+      if(rem){x.style.cursor='pointer';x.setAttribute('role','button');x.setAttribute('aria-label','Editar '+d.nome);x.onclick=function(){edit=rem;tela();scrollTo(0,0)};x.firstChild.textContent=d.nome+' ›'}
       add(i,x);
       if(d.status)add(i,btn('Desfazer',function(){this.disabled=true;chamar('marcar',[d.chave,'desfazer'])},'lnk'));
       else add(i,btn('Pular',function(){this.disabled=true;chamar('marcar',[d.chave,'pulou'])},'lnk'));
@@ -246,6 +251,13 @@ function opcoes(p,titulo,lista,sel,multi,rotulo){
 function junta(a,b){return a.concat(b).filter(function(x,i,l){return x!==''&&x!==undefined&&l.indexOf(x)===i})}
 function formulario(m,r){
   var c=el('div','card');
+  if(r.id){
+    var e=el('div','card');
+    add(e,el('div','mut','Estoque atual'),el('div','hora',r.estoque===''?'Não informado':r.estoque+(r.restam===null?'':' · '+r.restam+' dias')),
+      btn('Ajustar estoque',function(){edit=null;ajuste=r;tela();scrollTo(0,0)},'full'),
+      btn('Comprei uma caixa',function(){edit=null;compra={id:r.id};tela();scrollTo(0,0)},'full'));
+    add(m,e);
+  }
   var pessoas=junta(D.pessoas||[],r.pessoa?[r.pessoa]:[]);
   var quem=opcoes(c,'Quem toma',pessoas,r.pessoa?[r.pessoa]:[],false);
   var outro=el('input');outro.placeholder='Nome da pessoa';outro.style.display='none';
@@ -344,7 +356,7 @@ if(TOKEN){var antes=lembrado();if(antes){D=antes;tela()}chamar('dados')}else{
   $('m').appendChild(cx);
 }
 /* versão nova publicada: recarrega sozinho (o iPhone guarda a página por vários minutos) */
-var VERSAO='2026-12-30.2';
+var VERSAO='2026-12-30.3';
 function atualizar(){
   fetch('versao.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){
     v=v.trim();
