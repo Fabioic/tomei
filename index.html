@@ -124,8 +124,9 @@ function hoje(m){
     add(c,top);
     l.forEach(function(d){
       var i=el('div','med'+(d.status==='tomou'?' ok':'')),x=el('div','grow');
-      add(x,el('div','nome',d.nome),el('div','mut',qtd(d)+(d.status?' · '+(d.status==='tomou'?'tomado':'pulado')+' por '+d.por:'')));
       var rem=D.remedios.filter(function(r){return r.id===d.chave.split('|')[0]})[0];
+      var est=rem?(rem.estoque===''?' · estoque não informado':' · estoque: '+fr(rem.estoque)):'';
+      add(x,el('div','nome',d.nome),el('div','mut',qtd(d)+est+(d.status==='pulou'?' · pulado':'')));
       if(rem){x.style.cursor='pointer';x.setAttribute('role','button');x.setAttribute('aria-label','Editar '+d.nome);x.onclick=function(){edit=rem;tela();scrollTo(0,0)};x.firstChild.textContent=d.nome+' ›'}
       add(i,x);
       if(d.status)add(i,btn('Desfazer',function(){this.disabled=true;chamar('marcar',[d.chave,'desfazer'])},'lnk'));
@@ -356,7 +357,7 @@ if(TOKEN){var antes=lembrado();if(antes){D=antes;tela()}chamar('dados')}else{
   $('m').appendChild(cx);
 }
 /* versão nova publicada: recarrega sozinho (o iPhone guarda a página por vários minutos) */
-var VERSAO='2026-12-30.3';
+var VERSAO='2026-12-30.4';
 function atualizar(){
   fetch('versao.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){
     v=v.trim();
