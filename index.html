@@ -43,6 +43,8 @@ label{font-size:13.5px;color:var(--mut)}
 .sw input:before{content:"";position:absolute;width:26px;height:26px;top:2px;left:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:.15s}
 .sw input:checked{background:var(--pri2)}.sw input:checked:before{left:22px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.chips button{background:var(--bg);color:var(--tx);border:1px solid var(--ln);font-weight:500;padding:10px 14px}.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+video{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.dia{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--ln)}.dia:first-child{border:0}
 .barra{height:6px;border-radius:9px;background:var(--ln);margin-top:10px;overflow:hidden}.barra i{display:block;height:100%;background:var(--pri2)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;max-width:140px;background:none;color:var(--mut);font-size:11.5px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -57,7 +59,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 var API='https://script.google.com/macros/s/AKfycbyTYZy3NXu_ccdfaIxP8an9ncJgjWlbscjoHTZ0bZt2w3fUxW0GvvWEzanJcFi-6cswFw/exec';
 var TOKEN=(location.hash.match(/k=([a-z0-9]+)/i)||[])[1]||'';
 try{if(TOKEN)localStorage.setItem('tomei',TOKEN);else TOKEN=localStorage.getItem('tomei')||''}catch(e){}
-var D,aba='Hoje',edit=null;
+var D,aba='Hoje',edit=null,compra=null,camera=null;
 var IC={'Hoje':'M5 12l4 4L19 6','Remédios':'M10.5 20.5l10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7zM8.5 8.5l7 7','Alertas':'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0','Família':'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7M22 21a7 7 0 00-4-6.3'};
 function $(i){return document.getElementById(i)}
 function el(t,cls,txt){var e=document.createElement(t);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
@@ -68,9 +70,12 @@ function chamar(fn,args,depois){
   // text/plain evita a verificação prévia de CORS que o Apps Script não responde
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:fn,token:TOKEN,args:args||[]})})
     .then(function(r){return r.json()}).then(function(r){
-      if(r.erro)throw new Error(r.erro);D=r.dados;if(depois)depois();tela();
+      if(r.erro)throw new Error(r.erro);guardar(r.dados);if(depois)depois();tela();
     }).catch(function(e){toast(e.message||'Sem conexão');if(D)tela();else $('h').querySelector('h1').textContent='Não abriu'});
 }
+function dia(){return new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})}
+function guardar(d){D=d;try{localStorage.setItem('tomei-dados',JSON.stringify({token:TOKEN,dia:dia(),dados:d}))}catch(e){}}
+function lembrado(){try{var c=JSON.parse(localStorage.getItem('tomei-dados'));if(c&&c.token===TOKEN&&c.dia===dia())return c.dados}catch(e){}}
 function cab(){
   var h=$('h');h.textContent='';
   var feitas=D.doses.filter(function(d){return d.status}).length,tot=D.doses.length;
@@ -84,7 +89,7 @@ function tela(){
   cab();
   var n=$('n');n.textContent='';
   ['Hoje','Remédios','Alertas'].concat(D.eu.admin?['Família']:[]).forEach(function(a){
-    var b=btn('',function(){aba=a;edit=null;tela();scrollTo(0,0)},a===aba?'on':'');
+    var b=btn('',function(){aba=a;edit=null;fechar();tela();scrollTo(0,0)},a===aba?'on':'');
     var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');
     s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',IC[a]);s.appendChild(p);
     add(b,s,el('span','',a));add(n,b);
@@ -96,6 +101,9 @@ function qtd(d){return d.dose+' '+(d.unidade==='comprimido(s)'?(Number(d.dose)>1
 function hoje(m){
   D.remedios.filter(function(r){return r.alertaApp}).forEach(function(r){
     add(m,el('div','card aviso',r.nome+' de '+r.pessoa+' está acabando: '+r.estoque+' restantes'));
+  });
+  D.remedios.filter(function(r){return typeof r.receitaDias==='number'&&r.receitaDias<=7}).forEach(function(r){
+    add(m,el('div','card aviso','Receita de '+r.nome+' ('+r.pessoa+') '+(r.receitaDias<0?'venceu':r.receitaDias===0?'vence hoje':'vence em '+r.receitaDias+' dia(s)')));
   });
   if(!D.doses.length)add(m,el('div','card mut','Nenhuma dose para hoje.'));
   var g=[],por={};
@@ -121,10 +129,67 @@ function hoje(m){
     if(faltam.length>1)add(c,btn('Tomou todos',function(){this.disabled=true;chamar('marcarVarios',[faltam.map(function(d){return d.chave})])},'pri full'));
     add(m,c);
   });
+  historico(m);
+}
+function historico(m){
+  if(!D.historico||!D.historico.length)return;
+  add(m,el('h2','','Últimos dias'));var c=el('div','card');
+  D.historico.forEach(function(h){
+    var l=el('div','dia'),t=el('div','grow'),p=h.data.split('-');
+    add(t,el('div','nome',new Date(h.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')+' '+p[2]+'/'+p[1]));
+    h.falhas.forEach(function(f){add(t,el('div','mut',f.hora+' '+f.pessoa+': '+f.nome+(f.pulou?' (pulado)':' (sem marcação)')))});
+    add(l,t,el('span','tag'+(h.tomadas<h.total?' w':''),h.tomadas+'/'+h.total));add(c,l);
+  });
+  add(m,c);
+}
+function fechar(){if(camera){camera.parar=true;if(camera.ctl)camera.ctl.stop();camera=null}compra=null}
+function zxing(){
+  if(window.ZXingBrowser)return Promise.resolve();
+  return new Promise(function(ok,erro){var s=el('script');s.src='zxing.js';s.onload=ok;s.onerror=function(){s.remove();erro()};document.head.appendChild(s)});
+}
+function ler(){
+  fechar();compra={lendo:true};tela();scrollTo(0,0);
+  var eu=camera={};
+  zxing().then(function(){
+    if(eu.parar)return;
+    var v=$('video');
+    return new ZXingBrowser.BrowserMultiFormatReader().decodeFromConstraints({video:{facingMode:'environment'}},v,function(res){
+      if(!res||eu.parar)return;
+      var cod=res.getText();if(!/^\d{8,14}$/.test(cod))return;
+      var achado=D.remedios.filter(function(r){return r.ean===cod})[0];
+      fechar();compra={ean:cod,id:achado&&achado.id};tela();
+    }).then(function(ctl){if(eu.parar)ctl.stop();else eu.ctl=ctl});
+  }).catch(function(){if(!eu.parar){fechar();tela();toast('Não consegui abrir a câmera. Libere o acesso nos Ajustes do iPhone.')}});
+}
+function painelCompra(m){
+  var c=el('div','card');
+  if(compra.lendo){
+    var v=el('video');v.id='video';v.setAttribute('playsinline','');v.muted=true;
+    add(c,el('div','nome','Aponte para o código de barras'),v,btn('Cancelar',function(){fechar();tela()},'lnk full'));
+    return add(m,c);
+  }
+  var r=D.remedios.filter(function(x){return x.id===compra.id})[0];
+  if(!r){
+    add(c,el('div','nome','Caixa nova: de qual remédio?'));
+    D.remedios.forEach(function(x){add(c,btn(x.pessoa+': '+x.nome,function(){compra.id=x.id;tela()},'full'))});
+    add(c,btn('Cancelar',function(){fechar();tela()},'lnk full'));return add(m,c);
+  }
+  add(c,el('div','nome',r.nome+' de '+r.pessoa),el('div','mut',r.estoque===''?'Estoque ainda não informado. Se já tem sobra, some depois em Editar.':'Estoque atual: '+r.estoque));
+  var cx=r.caixa?String(r.caixa):'';
+  var op=opcoes(c,'Quantos vêm na caixa?',junta(['10','20','28','30','60','90'],[cx]),cx?[cx]:[],false);
+  var outra=campo(c,'Outra quantidade','','decimal');
+  outra.oninput=function(){[].forEach.call(op.box.children,function(x){x.classList.remove('on')})};
+  op.box.addEventListener('click',function(){outra.value=''});
+  add(c,btn('Somar ao estoque',function(){
+    var q=outra.value||op.valores()[0];if(!q){toast('Escolha a quantidade');return}
+    this.disabled=true;chamar('comprar',[r.id,q,compra.ean||''],function(){compra=null;toast('Estoque atualizado')});
+  },'pri full'),btn('Cancelar',function(){fechar();tela()},'lnk full'));
+  add(m,c);
 }
 function remedios(m){
+  if(compra)return painelCompra(m);
   if(edit)return formulario(m,edit);
-  add(m,btn('+ Novo remédio',function(){edit={pessoa:D.eu.nome,dias:'0,1,2,3,4,5,6',avisarDias:7,dose:1,unidade:'comprimido(s)'};tela()},'pri full'));
+  add(m,btn('+ Novo remédio',function(){edit={pessoa:D.eu.nome,dias:'0,1,2,3,4,5,6',avisarDias:7,dose:1,unidade:'comprimido(s)'};tela()},'pri full'),btn('Ler código de barras da caixa',ler,'full'));
   var ult='';
   D.remedios.slice().sort(function(a,b){return a.pessoa.localeCompare(b.pessoa)||a.horarios.localeCompare(b.horarios)}).forEach(function(r){
     if(r.pessoa!==ult){ult=r.pessoa;add(m,el('h2','',ult))}
@@ -133,6 +198,7 @@ function remedios(m){
       el('div','mut',r.estoque===''?'Estoque não informado':'Estoque: '+r.estoque+(r.restam===null?'':' · '+r.restam+' dias')));
     add(top,t,btn('Editar',function(){edit=r;tela();scrollTo(0,0)}));add(c,top);
     if(r.restam!==null){var b=el('div','barra'),i=el('i');i.style.width=Math.min(100,r.restam/30*100)+'%';if(r.acabando)i.style.background='var(--warn)';add(b,i);add(c,b)}
+    add(c,btn('Comprei uma caixa',function(){compra={id:r.id};tela();scrollTo(0,0)},'full'));
     add(m,c);
   });
 }
@@ -173,13 +239,14 @@ function formulario(m,r){
   var sel=r.dias.split(','),dias=opcoes(c,'Dias',['0','1','2','3','4','5','6'],sel,true,function(v){return ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][v]});
   var est=campo(c,'Estoque atual (opcional)',r.estoque,'decimal');
   var va=String(r.avisarDias===''||r.avisarDias===undefined?7:r.avisarDias),avis=opcoes(c,'Avisar quando faltarem',junta(['3','5','7','10','15'],[va]),[va],false,function(v){return v+' dias'});
+  var rec=campo(c,'Receita vale até (opcional)','');rec.type='date';rec.value=r.receita||'';
   add(c,btn('Salvar',function(){
     var f={id:r.id,pessoa:outro.style.display===''?outro.value:quem.valores()[0]||'',nome:nome.value,dose:dose.valores()[0],unidade:uni.valores()[0],
-      horarios:horas.valores().sort().join(','),estoque:est.value,avisarDias:avis.valores()[0],dias:dias.valores().map(Number)};
+      horarios:horas.valores().sort().join(','),estoque:est.value,avisarDias:avis.valores()[0],dias:dias.valores().map(Number),receita:rec.value};
     if(!f.pessoa.trim()||!f.nome.trim()||!f.horarios||!f.dias.length){toast('Escolha pessoa, horário e dias, e informe o remédio');return}
     var b=this;b.disabled=true;
     fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:'salvarRemedio',token:TOKEN,args:[f]})})
-      .then(function(x){return x.json()}).then(function(x){if(x.erro)throw new Error(x.erro);D=x.dados;edit=null;tela()})
+      .then(function(x){return x.json()}).then(function(x){if(x.erro)throw new Error(x.erro);guardar(x.dados);edit=null;tela()})
       .catch(function(e){b.disabled=false;toast(e.message)});   // mantém o que foi digitado
   },'pri full'),btn('Cancelar',function(){edit=null;tela()},'lnk full'));
   if(r.id)add(c,btn('Excluir remédio',function(){if(confirm('Excluir este remédio?'))chamar('excluirRemedio',[r.id],function(){edit=null})},'lnk full'));
@@ -207,6 +274,6 @@ function familia(m){
     add(k,el('div','av',p.nome.charAt(0)),t,p.id!==D.eu.id?btn('Remover',function(){if(confirm('Remover '+p.nome+'?'))chamar('removerMembro',[p.id])},'lnk'):null);add(m,k);
   });
 }
-if(TOKEN)chamar('dados');else{$('h').querySelector('h1').textContent='Abra pelo seu link';}
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&!edit&&aba==='Hoje')chamar('dados')});
+if(TOKEN){var antes=lembrado();if(antes){D=antes;tela()}chamar('dados')}else{$('h').querySelector('h1').textContent='Abra pelo seu link';}
+document.addEventListener('visibilitychange',function(){if(document.hidden){if(camera){fechar();tela()}}else if(D&&!edit&&aba==='Hoje')chamar('dados')});
 </script></body></html>
