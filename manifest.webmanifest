@@ -1,1 +1,1 @@
-{"name":"Tomei","short_name":"Tomei","display":"standalone","background_color":"#f2f4f7","theme_color":"#0f766e","icons":[{"src":"icone.png","sizes":"180x180","type":"image/png"}]}
+{"name":"Tomei","short_name":"Tomei","display":"standalone","background_color":"#f2f4f7","theme_color":"#0f766e","icons":[{"src":"icone2.png","sizes":"180x180","type":"image/png"},{"src":"icone512.png","sizes":"512x512","type":"image/png"}]}
