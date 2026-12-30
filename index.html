@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tomei">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icone.png">
+<title>Tomei</title>
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--tx:#0f172a;--mut:#64748b;--ln:#e8ecf1;--pri:#0f766e;--pri2:#14b8a6;--soft:#e6f5f3;--warn:#b45309;--wbg:#fef3c7}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1215;--card:#151f24;--tx:#eef4f5;--mut:#93a4ab;--ln:#243238;--soft:#12332f;--warn:#fbbf24;--wbg:#3a2c0b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:auto}
+header{background:linear-gradient(140deg,var(--pri),var(--pri2));color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 26px;border-radius:0 0 28px 28px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+header h1{margin:2px 0 0;font-size:27px;letter-spacing:-.5px}header span{opacity:.85;font-size:14px}
+.ring{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring b{width:52px;height:52px;border-radius:50%;background:var(--pri);display:grid;place-items:center;font-size:14px}
+main{padding:16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin:18px 4px 8px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px #0f172a0d,0 8px 24px #0f172a0a}
+.top{display:flex;align-items:center;gap:12px}
+.av{width:42px;height:42px;border-radius:14px;background:var(--soft);color:var(--pri2);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.grow{flex:1;min-width:0}.hora{font-size:22px;font-weight:700;letter-spacing:-.5px}.mut{color:var(--mut);font-size:13.5px}
+.tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--pri2)}
+.tag.w{background:var(--wbg);color:var(--warn)}
+.med{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--ln);margin-top:12px}
+.med+.med{margin-top:0}
+.med.ok .nome{color:var(--mut);text-decoration:line-through}
+.nome{font-weight:600}
+button{font:inherit;border:0;border-radius:14px;padding:11px 16px;background:var(--soft);color:var(--pri2);font-weight:600;cursor:pointer}
+button:active{transform:scale(.97)}button:disabled{opacity:.5}
+.pri{background:var(--pri);color:#fff}.full{width:100%;margin-top:6px}
+.lnk{background:none;color:var(--mut);padding:8px 6px;font-weight:500;font-size:14px}
+.check{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid var(--ln);background:none;color:transparent;font-size:20px;flex:none}
+.ok .check{background:var(--pri2);border-color:var(--pri2);color:#fff}
+.aviso{background:var(--wbg);color:var(--warn);font-weight:600}
+input{font:inherit;width:100%;padding:13px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);color:var(--tx);margin:4px 0 12px}
+label{font-size:13.5px;color:var(--mut)}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;color:var(--tx);font-size:16px}
+.sw input{appearance:none;-webkit-appearance:none;width:50px;height:30px;padding:0;margin:0;border-radius:99px;background:var(--ln);border:0;position:relative;flex:none}
+.sw input:before{content:"";position:absolute;width:26px;height:26px;top:2px;left:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:.15s}
+.sw input:checked{background:var(--pri2)}.sw input:checked:before{left:22px}
+.dias{display:flex;gap:6px;margin:6px 0 14px}.dias button{flex:1;padding:10px 0;background:var(--bg);color:var(--mut)}.dias button.on{background:var(--pri);color:#fff}
+.barra{height:6px;border-radius:9px;background:var(--ln);margin-top:10px;overflow:hidden}.barra i{display:block;height:100%;background:var(--pri2)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:140px;background:none;color:var(--mut);font-size:11.5px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--pri2)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:fixed;left:16px;right:16px;bottom:100px;margin:auto;max-width:420px;background:#0f172a;color:#fff;padding:13px 16px;border-radius:14px;text-align:center;opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1}
+</style></head><body>
+<div class="wrap"><header id="h"><div><span>Tomei</span><h1>Carregando…</h1></div></header><main id="m"></main></div>
+<nav id="n"></nav><div id="toast" role="status"></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyTYZy3NXu_ccdfaIxP8an9ncJgjWlbscjoHTZ0bZt2w3fUxW0GvvWEzanJcFi-6cswFw/exec';
+var TOKEN=(location.hash.match(/k=([a-z0-9]+)/i)||[])[1]||'';
+try{if(TOKEN)localStorage.setItem('tomei',TOKEN);else TOKEN=localStorage.getItem('tomei')||''}catch(e){}
+var D,aba='Hoje',edit=null,DIAS=['D','S','T','Q','Q','S','S'];
+var IC={'Hoje':'M5 12l4 4L19 6','Remédios':'M10.5 20.5l10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7zM8.5 8.5l7 7','Alertas':'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0','Família':'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7M22 21a7 7 0 00-4-6.3'};
+function $(i){return document.getElementById(i)}
+function el(t,cls,txt){var e=document.createElement(t);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i])p.appendChild(arguments[i]);return p}
+function btn(t,f,cls){var b=el('button',cls,t);b.type='button';b.onclick=f;return b}
+function toast(t){var e=$('toast');e.textContent=t;e.className='on';clearTimeout(e.t);e.t=setTimeout(function(){e.className=''},3200)}
+function chamar(fn,args,depois){
+  // text/plain evita a verificação prévia de CORS que o Apps Script não responde
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:fn,token:TOKEN,args:args||[]})})
+    .then(function(r){return r.json()}).then(function(r){
+      if(r.erro)throw new Error(r.erro);D=r.dados;if(depois)depois();tela();
+    }).catch(function(e){toast(e.message||'Sem conexão');if(D)tela();else $('h').querySelector('h1').textContent='Não abriu'});
+}
+function cab(){
+  var h=$('h');h.textContent='';
+  var feitas=D.doses.filter(function(d){return d.status}).length,tot=D.doses.length;
+  var t=el('div');
+  add(t,el('span','',new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})),
+    el('h1','',aba==='Hoje'?'Olá, '+D.eu.nome:aba));
+  add(h,t);
+  if(aba==='Hoje'&&tot){var r=el('div','ring');r.style.background='conic-gradient(#fff '+(feitas/tot*360)+'deg,#ffffff40 0)';add(r,el('b','',feitas+'/'+tot));add(h,r)}
+}
+function tela(){
+  cab();
+  var n=$('n');n.textContent='';
+  ['Hoje','Remédios','Alertas'].concat(D.eu.admin?['Família']:[]).forEach(function(a){
+    var b=btn('',function(){aba=a;edit=null;tela();scrollTo(0,0)},a===aba?'on':'');
+    var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');
+    s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',IC[a]);s.appendChild(p);
+    add(b,s,el('span','',a));add(n,b);
+  });
+  var m=$('m');m.textContent='';
+  ({'Hoje':hoje,'Remédios':remedios,'Alertas':alertas,'Família':familia})[aba](m);
+}
+function qtd(d){return d.dose+' '+(d.unidade==='comprimido(s)'?(Number(d.dose)>1?'comprimidos':'comprimido'):d.unidade)}
+function hoje(m){
+  D.remedios.filter(function(r){return r.alertaApp}).forEach(function(r){
+    add(m,el('div','card aviso',r.nome+' de '+r.pessoa+' está acabando: '+r.estoque+' restantes'));
+  });
+  if(!D.doses.length)add(m,el('div','card mut','Nenhuma dose para hoje.'));
+  var g=[],por={};
+  D.doses.forEach(function(d){var k=d.hora+'|'+d.pessoa;if(!por[k]){por[k]=[];g.push(k)}por[k].push(d)});
+  g.forEach(function(k){
+    var l=por[k],c=el('div','card'),top=el('div','top'),t=el('div','grow');
+    var faltam=l.filter(function(d){return !d.status});
+    var atras=faltam.some(function(d){return d.situacao==='atrasada'}),agora=faltam.some(function(d){return d.situacao==='agora'});
+    add(t,el('div','hora',l[0].hora),el('div','mut',l[0].pessoa));
+    add(top,el('div','av',l[0].pessoa.charAt(0)),t,
+      el('span','tag'+(atras?' w':''),!faltam.length?'Concluído':atras?'Atrasado':agora?'Agora':'Mais tarde'));
+    add(c,top);
+    l.forEach(function(d){
+      var i=el('div','med'+(d.status==='tomou'?' ok':'')),x=el('div','grow');
+      add(x,el('div','nome',d.nome),el('div','mut',qtd(d)+(d.status?' · '+(d.status==='tomou'?'tomado':'pulado')+' por '+d.por:'')));
+      add(i,x);
+      if(d.status)add(i,btn('Desfazer',function(){this.disabled=true;chamar('marcar',[d.chave,'desfazer'])},'lnk'));
+      else add(i,btn('Pular',function(){this.disabled=true;chamar('marcar',[d.chave,'pulou'])},'lnk'));
+      var ck=btn('✓',function(){if(d.status)return;this.disabled=true;chamar('marcar',[d.chave,'tomou'])},'check');
+      ck.setAttribute('aria-label','Tomou '+d.nome);
+      add(i,ck);add(c,i);
+    });
+    if(faltam.length>1)add(c,btn('Tomou todos',function(){this.disabled=true;chamar('marcarVarios',[faltam.map(function(d){return d.chave})])},'pri full'));
+    add(m,c);
+  });
+}
+function remedios(m){
+  if(edit)return formulario(m,edit);
+  add(m,btn('+ Novo remédio',function(){edit={dias:'0,1,2,3,4,5,6',avisarDias:7,dose:1,unidade:'comprimido(s)'};tela()},'pri full'));
+  var ult='';
+  D.remedios.slice().sort(function(a,b){return a.pessoa.localeCompare(b.pessoa)||a.horarios.localeCompare(b.horarios)}).forEach(function(r){
+    if(r.pessoa!==ult){ult=r.pessoa;add(m,el('h2','',ult))}
+    var c=el('div','card'),top=el('div','top'),t=el('div','grow');
+    add(t,el('div','nome',r.nome),el('div','mut',qtd(r)+' às '+r.horarios.split(',').join(', ')),
+      el('div','mut',r.estoque===''?'Estoque não informado':'Estoque: '+r.estoque+(r.restam===null?'':' · '+r.restam+' dias')));
+    add(top,t,btn('Editar',function(){edit=r;tela();scrollTo(0,0)}));add(c,top);
+    if(r.restam!==null){var b=el('div','barra'),i=el('i');i.style.width=Math.min(100,r.restam/30*100)+'%';if(r.acabando)i.style.background='var(--warn)';add(b,i);add(c,b)}
+    add(m,c);
+  });
+}
+function campo(p,t,v,modo){var i=el('input');i.value=v===undefined?'':v;if(modo)i.inputMode=modo;var l=el('label','',t);add(l,i);add(p,l);return i}
+function chave(p,t,v){var l=el('label','sw',t),i=el('input');i.type='checkbox';i.checked=v;add(l,i);add(p,l);return i}
+function formulario(m,r){
+  var c=el('div','card');
+  var pessoa=campo(c,'Quem toma',r.pessoa),nome=campo(c,'Remédio e dosagem',r.nome),dose=campo(c,'Quantidade por vez',r.dose,'decimal'),
+    uni=campo(c,'Unidade',r.unidade),horas=campo(c,'Horários (ex.: 08:00, 20:00)',(r.horarios||'').split(',').join(', ')),
+    est=campo(c,'Estoque atual',r.estoque,'decimal'),avis=campo(c,'Avisar quando faltarem quantos dias',r.avisarDias,'numeric');
+  var sel=r.dias.split(','),dd=el('div','dias');
+  DIAS.forEach(function(n,i){add(dd,btn(n,function(){this.classList.toggle('on')},sel.indexOf(String(i))>=0?'on':''))});
+  add(c,el('label','','Dias'),dd,btn('Salvar',function(){
+    this.disabled=true;
+    var dias=[];[].forEach.call(dd.children,function(b,i){if(b.classList.contains('on'))dias.push(i)});
+    var b=this,f={id:r.id,pessoa:pessoa.value,nome:nome.value,dose:dose.value,unidade:uni.value,horarios:horas.value,estoque:est.value,avisarDias:avis.value,dias:dias};
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:'salvarRemedio',token:TOKEN,args:[f]})})
+      .then(function(x){return x.json()}).then(function(x){if(x.erro)throw new Error(x.erro);D=x.dados;edit=null;tela()})
+      .catch(function(e){b.disabled=false;toast(e.message)});   // mantém o que foi digitado
+  },'pri full'),btn('Cancelar',function(){edit=null;tela()},'lnk full'));
+  if(r.id)add(c,btn('Excluir remédio',function(){if(confirm('Excluir este remédio?'))chamar('excluirRemedio',[r.id],function(){edit=null})},'lnk full'));
+  add(m,c);
+}
+function alertas(m){
+  var p=D.eu.prefs,itens=p.itens||{},c=el('div','card');
+  var em=chave(c,'Receber por e-mail',p.email!==false),ap=chave(c,'Destacar no app',p.app!==false);add(m,c);
+  var campos={};
+  D.remedios.map(function(r){return r.pessoa}).filter(function(x,i,a){return a.indexOf(x)===i}).forEach(function(n){
+    var v=itens[n]||{},k=el('div','card');add(m,el('h2','','Avisos sobre '+n));
+    campos[n]={hora:chave(k,'Hora do remédio',v.hora!==false),atraso:chave(k,'Dose atrasada',v.atraso!==false),estoque:chave(k,'Estoque acabando',v.estoque!==false)};
+    add(m,k);
+  });
+  add(m,btn('Salvar minhas escolhas',function(){
+    var novo={};Object.keys(campos).forEach(function(n){var x=campos[n];novo[n]={hora:x.hora.checked,atraso:x.atraso.checked,estoque:x.estoque.checked}});
+    this.disabled=true;chamar('salvarPrefs',[{email:em.checked,app:ap.checked,itens:novo}],function(){toast('Salvo')});
+  },'pri full'));
+}
+function familia(m){
+  var c=el('div','card'),nome=campo(c,'Nome',''),email=campo(c,'E-mail','','email');
+  add(c,btn('Convidar',function(){this.disabled=true;chamar('adicionarMembro',[nome.value,email.value],function(){toast('Convite enviado')})},'pri full'));add(m,c);
+  D.membros.forEach(function(p){
+    var k=el('div','card top'),t=el('div','grow');add(t,el('div','nome',p.nome),el('div','mut',p.email));
+    add(k,el('div','av',p.nome.charAt(0)),t,p.id!==D.eu.id?btn('Remover',function(){if(confirm('Remover '+p.nome+'?'))chamar('removerMembro',[p.id])},'lnk'):null);add(m,k);
+  });
+}
+if(TOKEN)chamar('dados');else{$('h').querySelector('h1').textContent='Abra pelo seu link';}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&!edit&&aba==='Hoje')chamar('dados')});
+</script></body></html>
