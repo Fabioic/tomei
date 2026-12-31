@@ -63,8 +63,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 var API='https://script.google.com/macros/s/AKfycbyTYZy3NXu_ccdfaIxP8an9ncJgjWlbscjoHTZ0bZt2w3fUxW0GvvWEzanJcFi-6cswFw/exec';
 var TOKEN=(location.hash.match(/k=([a-z0-9]+)/i)||[])[1]||'';
 try{if(TOKEN)localStorage.setItem('tomei',TOKEN);else TOKEN=localStorage.getItem('tomei')||''}catch(e){}
-var D,aba='Hoje',sub='lista',ajuste=null,edit=null,compra=null,camera=null,dataVer=null,mes=0;
-var IC={'Hoje':'M5 12l4 4L19 6','Remédios':'M10.5 20.5l10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7zM8.5 8.5l7 7','Alertas':'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0','Família':'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7M22 21a7 7 0 00-4-6.3'};
+var D,aba='Hoje',sub='lista',ajuste=null,edit=null,compra=null,camera=null,dataVer=null,mes=0,cons=null;
+var IC={'Consultas':'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4','Hoje':'M5 12l4 4L19 6','Remédios':'M10.5 20.5l10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7zM8.5 8.5l7 7','Alertas':'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0','Família':'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7M22 21a7 7 0 00-4-6.3'};
 function $(i){return document.getElementById(i)}
 function el(t,cls,txt){var e=document.createElement(t);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i])p.appendChild(arguments[i]);return p}
@@ -92,14 +92,14 @@ function cab(){
 function tela(){
   cab();
   var n=$('n');n.textContent='';
-  ['Hoje','Remédios','Alertas'].concat(D.eu.admin?['Família']:[]).forEach(function(a){
-    var b=btn('',function(){aba=a;edit=null;ajuste=null;dataVer=null;mes=0;fechar();tela();scrollTo(0,0)},a===aba?'on':'');
+  ['Hoje','Remédios'].concat(D.consultas?['Consultas']:[],['Alertas']).concat(D.eu.admin?['Família']:[]).forEach(function(a){
+    var b=btn('',function(){aba=a;edit=null;ajuste=null;dataVer=null;mes=0;cons=null;fechar();tela();scrollTo(0,0)},a===aba?'on':'');
     var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');
     s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',IC[a]);s.appendChild(p);
     add(b,s,el('span','',a));add(n,b);
   });
   var m=$('m');m.textContent='';
-  ({'Hoje':hoje,'Remédios':remedios,'Alertas':alertas,'Família':familia})[aba](m);
+  ({'Consultas':consultas,'Hoje':hoje,'Remédios':remedios,'Alertas':alertas,'Família':familia})[aba](m);
 }
 function fr(v){v=String(v).replace(',','.');return v==='0.5'?'½':/\.5$/.test(v)?v.slice(0,-2)+'½':v.replace('.',',')}
 function qtd(d){return fr(d.dose)+' '+(d.unidade==='comprimido(s)'?(Number(d.dose)>1?'comprimidos':'comprimido'):d.unidade)}
@@ -113,6 +113,11 @@ function hoje(m){
   });
   D.remedios.filter(function(r){return typeof r.receitaDias==='number'&&r.receitaDias<=7}).forEach(function(r){
     add(m,el('div','card aviso','Receita de '+r.nome+' ('+r.pessoa+') '+(r.receitaDias<0?'venceu':r.receitaDias===0?'vence hoje':'vence em '+r.receitaDias+' dia(s)')));
+  });
+  (D.consultas||[]).forEach(function(c){
+    var txt=!c.data&&c.marcarEm&&c.marcarEm<=dia()?'Marcar consulta: '+c.titulo+' ('+c.pessoa+')':
+      c.data&&c.data>=dia()&&c.data<=maisDias(2)?'Consulta '+nomeDia(c.data)+' às '+c.hora+': '+c.titulo+' ('+c.pessoa+')':'';
+    if(txt){var a=el('div','card aviso',txt+' ›');a.onclick=function(){aba='Consultas';tela();scrollTo(0,0)};add(m,a)}
   });
   if(!D.doses.length)add(m,el('div','card mut','Nenhuma dose para hoje.'));
   var g=[],por={};
@@ -308,6 +313,60 @@ function formEstoque(m,r){
   },'pri full'),btn('Cancelar',function(){ajuste=null;tela()},'lnk full'));
   add(m,c);
 }
+function maisDias(n){var d=new Date(dia()+'T12:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE')}
+/* arquivo de agenda: abre no Calendário do iPhone, com alerta 1 dia e 2 horas antes */
+function ics(c){
+  function z(d){return d.toISOString().replace(/[-:]|\.\d{3}/g,'')}
+  function esc(x){return String(x).replace(/([\\;,])/g,'\\$1')}
+  var ini=new Date(c.data+'T'+c.hora+':00-03:00'),al=function(q){return ['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Consulta','TRIGGER:'+q,'END:VALARM']};
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tomei//PT','BEGIN:VEVENT','UID:'+c.id+'@tomei','DTSTAMP:'+z(new Date()),'DTSTART:'+z(ini),
+    'DTEND:'+z(new Date(ini.getTime()+36e5)),'SUMMARY:'+esc(c.titulo+' - '+c.pessoa),'LOCATION:'+esc(c.local||'')].concat(al('-P1D'),al('-PT2H'),['END:VEVENT','END:VCALENDAR']).join('\r\n');
+}
+function naAgenda(c){
+  var f=new File([ics(c)],'consulta.ics',{type:'text/calendar'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(function(){});
+  var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+}
+function consultas(m){
+  if(cons)return formConsulta(m,cons);
+  add(m,btn('+ Nova consulta',function(){cons={pessoa:D.eu.nome,marcarEm:dia()};tela()},'pri full'));
+  if(!D.consultas.length)add(m,el('div','card mut','Nenhuma consulta cadastrada.'));
+  D.consultas.slice().sort(function(a,b){return (a.data||a.marcarEm).localeCompare(b.data||b.marcarEm)}).forEach(function(c){
+    var k=el('div','card'),top=el('div','top'),t=el('div','grow');
+    var quando=c.data?nomeDia(c.data)+' às '+c.hora+(c.local?' · '+c.local:''):'Lembrar de marcar em '+nomeDia(c.marcarEm);
+    add(t,el('div','nome',c.titulo),el('div','mut',c.pessoa),el('div','mut',quando));
+    add(top,t,el('span','tag'+(c.data?'':' w'),c.data?(c.data<dia()?'Já passou':'Marcada'):'A marcar'));add(k,top);
+    if(c.data){
+      add(k,btn('Adicionar à agenda do iPhone',function(){naAgenda(c)},'full'),
+        btn('Consulta realizada',function(){this.disabled=true;chamar('concluirConsulta',[c.id])},'full'));
+    }else add(k,btn('Já marquei',function(){cons={id:c.id,pessoa:c.pessoa,titulo:c.titulo,local:c.local,repetir:c.repetir,marcada:true};tela();scrollTo(0,0)},'pri full'));
+    add(k,btn('Editar',function(){cons=c;tela();scrollTo(0,0)},'lnk full'));add(m,k);
+  });
+}
+function formConsulta(m,c){
+  var k=el('div','card'),marcada=!!(c.data||c.marcada);
+  var quem=opcoes(k,'Quem vai',junta(D.pessoas||[],c.pessoa?[c.pessoa]:[]),c.pessoa?[c.pessoa]:[],false);
+  var tit=campo(k,'Consulta (especialidade ou médico)',c.titulo);
+  var sit=opcoes(k,'Situação',['nao','sim'],[marcada?'sim':'nao'],false,function(v){return v==='sim'?'Já marquei':'Preciso marcar'});
+  var a=el('div'),b=el('div');
+  var lem=campo(a,'Me lembrar de marcar a partir de','');lem.type='date';lem.value=c.marcarEm||dia();
+  var d=campo(b,'Data',''),h=campo(b,'Horário',''),loc=campo(b,'Local (opcional)',c.local);
+  d.type='date';d.value=c.data||'';h.type='time';h.value=c.hora||'';add(k,a,b);
+  function mostra(){var s=sit.valores()[0]==='sim';a.style.display=s?'none':'';b.style.display=s?'':'none'}
+  sit.box.addEventListener('click',mostra);mostra();
+  var vr=String(c.repetir||'0'),rep=opcoes(k,'Retorno a cada',junta(['0','1','3','6','12'],[vr]),[vr],false,function(v){return v==='0'?'Não repete':v==='1'?'1 mês':v+' meses'});
+  add(k,btn('Salvar',function(){
+    var s=sit.valores()[0]==='sim';
+    var f={id:c.id,pessoa:quem.valores()[0]||'',titulo:tit.value,marcarEm:s?'':lem.value,data:s?d.value:'',hora:s?h.value:'',local:loc.value,repetir:rep.valores()[0]};
+    if(!f.pessoa||!f.titulo.trim()||(s?!f.data||!f.hora:!f.marcarEm)){toast(s?'Informe pessoa, consulta, data e horário':'Informe pessoa, consulta e a data do lembrete');return}
+    this.disabled=true;var bt=this;
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:'salvarConsulta',token:TOKEN,args:[f]})})
+      .then(function(x){return x.json()}).then(function(x){if(x.erro)throw new Error(x.erro);guardar(x.dados);cons=null;tela()})
+      .catch(function(e){bt.disabled=false;toast(e.message)});
+  },'pri full'),btn('Cancelar',function(){cons=null;tela()},'lnk full'));
+  if(c.id)add(k,btn('Excluir consulta',function(){if(confirm('Excluir esta consulta?'))chamar('excluirConsulta',[c.id],function(){cons=null})},'lnk full'));
+  add(m,k);
+}
 function campo(p,t,v,modo){var i=el('input');i.value=v===undefined?'':v;if(modo)i.inputMode=modo;var l=el('label','',t);add(l,i);add(p,l);return i}
 function chave(p,t,v){var l=el('label','sw',t),i=el('input');i.type='checkbox';i.checked=v;add(l,i);add(p,l);return i}
 function opcoes(p,titulo,lista,sel,multi,rotulo){
@@ -406,13 +465,14 @@ function alertas(m){
   var p=D.eu.prefs,itens=p.itens||{},c=el('div','card');
   var em=chave(c,'Receber por e-mail',p.email!==false),pu=D.push?chave(c,'Receber notificação',p.push!==false):null,ap=chave(c,'Destacar no app',p.app!==false);add(m,c);
   var campos={};
-  D.remedios.map(function(r){return r.pessoa}).filter(function(x,i,a){return a.indexOf(x)===i}).forEach(function(n){
+  D.remedios.concat(D.consultas||[]).map(function(r){return r.pessoa}).filter(function(x,i,a){return a.indexOf(x)===i}).forEach(function(n){
     var v=itens[n]||{},k=el('div','card');add(m,el('h2','','Avisos sobre '+n));
     campos[n]={hora:chave(k,'Hora do remédio',v.hora!==false),atraso:chave(k,'Dose atrasada',v.atraso!==false),estoque:chave(k,'Estoque acabando',v.estoque!==false)};
+    if(D.consultas)campos[n].consulta=chave(k,'Consultas',v.consulta!==false);
     add(m,k);
   });
   add(m,btn('Salvar minhas escolhas',function(){
-    var novo={};Object.keys(campos).forEach(function(n){var x=campos[n];novo[n]={hora:x.hora.checked,atraso:x.atraso.checked,estoque:x.estoque.checked}});
+    var novo={};Object.keys(campos).forEach(function(n){var x=campos[n];novo[n]={hora:x.hora.checked,atraso:x.atraso.checked,estoque:x.estoque.checked};if(x.consulta)novo[n].consulta=x.consulta.checked});
     this.disabled=true;chamar('salvarPrefs',[{email:em.checked,push:pu?pu.checked:p.push!==false,app:ap.checked,itens:novo}],function(){toast('Salvo')});
   },'pri full'));
 }
@@ -431,11 +491,11 @@ if(TOKEN){var antes=lembrado();if(antes){D=antes;tela()}chamar('dados')}else{
   $('m').appendChild(cx);
 }
 /* versão nova publicada: recarrega sozinho (o iPhone guarda a página por vários minutos) */
-var VERSAO='2026-12-31.1';
+var VERSAO='2026-12-31.2';
 function atualizar(){
   fetch('versao.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){
     v=v.trim();
-    if(!v||v===VERSAO||edit||ajuste||compra||sessionStorage.getItem('tomei-v')===v)return;
+    if(!v||v===VERSAO||edit||ajuste||compra||cons||sessionStorage.getItem('tomei-v')===v)return;
     sessionStorage.setItem('tomei-v',v);location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
   }).catch(function(){});
 }
